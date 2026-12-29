@@ -1,19 +1,18 @@
 ---
 name: firma-de-correo
-description: Genera una firma de correo animada (GIF de 500 x 145) con la marca de Cut Security, Aiem, Hazlo o Devits, a partir del nombre, el cargo, el correo y el teléfono de una persona. Úsala cuando alguien pida crear, cambiar, replicar o mejorar una firma de correo de una empresa de Grupotech, o instalarla en Outlook.
+description: Genera una firma de correo animada (GIF de 500 x 145) con el logo de cualquier organización, o con las marcas de Grupotech (Cut Security, Aiem, Hazlo y Devits), a partir del nombre, el cargo, el correo y el teléfono de una persona. Úsala cuando alguien pida crear, cambiar, replicar o mejorar una firma de correo, o instalarla en Outlook.
 ---
 
-# Firma de correo animada de Grupotech
+# Firma de correo animada
 
 Esta skill crea la firma con un solo comando. El resultado es un GIF: el logo de la marca se arma a la izquierda y los datos de la persona quedan fijos en un panel oscuro a la derecha.
 
 ## Qué pedirle a la persona
 
-1. Marca: `cutsecurity`, `aiem`, `hazlo` o `devits`.
+1. Su logo en PNG o JPG, el nombre de la empresa y el sitio web. Si es de Grupotech, basta la marca: `cutsecurity`, `aiem`, `hazlo` o `devits`.
 2. Nombre y apellido, tal como deben verse.
 3. Cargo.
-4. Correo y teléfono.
-5. Sitio web, solo si es distinto del de la marca.
+4. Correo y teléfono, con el código del país.
 
 No inventes ningún dato. Si falta uno, pregúntalo.
 
@@ -21,6 +20,7 @@ No inventes ningún dato. Si falta uno, pregúntalo.
 
 ```
 pip install -r requirements.txt
+python firma.py --logo "mi logo.png" --empresa "Mi Empresa" --web www.miempresa.com --nombre "Ana" --apellido "Pérez" --cargo "Ventas" --correo ana@miempresa.com --telefono "+56 2 2345 6789"
 python firma.py --marca aiem --nombre "Ana" --apellido "Pérez" --cargo "Soporte TI" --correo ana@aiem.cl --telefono "22 869 1746"
 ```
 
@@ -55,9 +55,9 @@ Si la imagen no se pega, arrastra el GIF al editor de firmas o usa el botón de 
 | Qué cambiar | Dónde |
 |---|---|
 | Colores, sitio web o logo de una marca | `marcas.json` |
-| Agregar una marca | Una entrada nueva en `marcas.json` y su logo PNG con fondo transparente en `logos/` |
+| Agregar una marca | Una entrada nueva en `marcas.json`, con `"animacion": "entero"`, y su logo en `logos/` |
 | Tipografía, tamaños, iconos y forma del panel | `plantilla.html` |
-| Tiempos y orden de la animación | Función `cuadro` y la lista de fotogramas en `firma.py` |
+| Tiempos y orden de la animación | Funciones `animar`, `animar_entero` y `montar` en `firma.py` |
 
 Reglas que conviene respetar:
 
@@ -65,7 +65,8 @@ Reglas que conviene respetar:
 - El texto alternativo de la imagen va sin web, correo ni teléfono. Algunos clientes de correo rompen la imagen si los trae.
 - La firma se dibuja a 1000 x 290 y se entrega achicada a 500 x 145, lista para el correo. `--ancho` cambia el ancho final y `--2x` guarda además una copia al doble.
 - El ritmo de la animación toma como referencia el logo de Grupotech: el arco se barre a la misma velocidad de punta en todas las marcas y las letras de cada renglón se reparten en una ventana fija.
-- El logo debe tener tres colores: el del texto, el de acento (arco y punto) y el gris de «by Grupotech». El guion separa las piezas por color.
+- Con `--logo` o `"animacion": "entero"` sirve cualquier logo que se lea sobre blanco: aparece de izquierda a derecha.
+- Sin `"animacion": "entero"`, el logo se arma por piezas y debe tener tres colores: el del texto, el de acento (arco y punto) y el gris de «by Grupotech». El guion separa las piezas por color.
 - Si `acento`, `iconos` o `halo` van en `null` en `marcas.json`, el guion los calcula a partir del color del arco del logo.
 
-Después de cada cambio, regenera las cuatro firmas de `ejemplos/` y míralas.
+Después de cada cambio, ejecuta `python probar.py`, regenera las firmas de `ejemplos/` y míralas.

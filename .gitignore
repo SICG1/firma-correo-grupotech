@@ -1,3 +1,4 @@
 salida/
-_base.html
+_base*.html
 __pycache__/
+.entorno/
