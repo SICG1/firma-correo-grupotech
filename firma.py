@@ -7,9 +7,12 @@
 Pasos: 1) llena plantilla.html con los datos; 2) la captura a PNG con Chrome o Edge sin ventana; 3) separa el logo en
 piezas y lo anima sobre esa base; 4) escribe el GIF y el HTML para pegar en Outlook.
 El primer cuadro trae el logo completo, porque Outlook de escritorio antiguo muestra solo ese cuadro.
+La firma se dibuja a 1000 x 290 y se entrega achicada a 500 x 145, lista para el correo (--ancho cambia ese tamaño y
+--2x guarda además una copia al doble de resolución).
 Requiere: pip install pillow numpy opencv-python. Opcional (mejor color y menos peso): gifski y gifsicle en el PATH.
 """
 import argparse
+import glob
 import html
 import json
 import math
@@ -25,10 +28,13 @@ import numpy as np
 from PIL import Image
 
 AQUI = Path(__file__).resolve().parent
-ANCHO, ALTO = 1000, 290                             # la firma se muestra a la mitad: 500 x 145
+ANCHO, ALTO = 1000, 290                             # tamaño de dibujo; la salida se achica a --ancho
+ANCHO_CORREO = 500                                  # ancho estándar de una firma de correo: 500 x 145
 AREA_X, AREA_Y, AREA_W, AREA_H = 34, 40, 380, 210   # zona blanca donde vive el logo, antes del arco
 ANCHO_LOGO = 330
 FPS = 14
+# Ritmo de referencia: el del logo de Grupotech, un anillo de 52 px de radio que se barre en 1,1 s.
+RADIO_REF, BARRIDO_REF = 52, 1.1
 
 
 def rgb(h):
@@ -43,7 +49,8 @@ def mezcla(c, blanco):
     return tuple(v + (255 - v) * blanco for v in c)
 
 
-def navegador():
+def navegadores():
+    """Candidatos en orden: NAVEGADOR, Chrome o Edge del sistema y, de respaldo, el chrome-headless-shell de Playwright."""
     rutas = [os.environ.get("NAVEGADOR", ""), shutil.which("chrome") or "", shutil.which("msedge") or "",
              shutil.which("google-chrome") or "", shutil.which("chromium") or "",
              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -51,10 +58,38 @@ def navegador():
              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
              "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
+    # Algunos Chrome se quedan pegados sin ventana; el chrome-headless-shell de Playwright no tiene ese problema.
+    for cache in (Path.home() / ".cache", Path.home() / "Library" / "Caches", Path(os.environ.get("LOCALAPPDATA", "/nada"))):
+        rutas += sorted(glob.glob(str(cache / "ms-playwright" / "chromium_headless_shell-*" / "*" / "chrome-headless-shell*")),
+                        reverse=True)
+    vistos = []
     for r in rutas:
-        if r and Path(r).exists():
-            return r
-    sys.exit("No encontré Chrome ni Edge. Indica la ruta en la variable de entorno NAVEGADOR.")
+        if r and Path(r).is_file() and r not in vistos:
+            vistos.append(r)
+    return vistos
+
+
+def capturar(pagina, png):
+    """Captura la página a PNG. Si un navegador falla o se queda pegado, prueba con el siguiente."""
+    candidatos = navegadores()
+    if not candidatos:
+        sys.exit("No encontré Chrome ni Edge. Indica la ruta en la variable de entorno NAVEGADOR "
+                 "o instala uno con: python -m playwright install --only-shell chromium")
+    for nav in candidatos:
+        solo_captura = "headless-shell" in Path(nav).name     # ya es sin ventana: no lleva --headless
+        orden = [nav, *(["--no-sandbox"] if solo_captura else ["--headless=new"]), "--disable-gpu", "--hide-scrollbars",
+                 "--force-device-scale-factor=1", f"--window-size={ANCHO},{ALTO}", "--virtual-time-budget=3000",
+                 f"--screenshot={png}", pagina.as_uri()]
+        Path(png).unlink(missing_ok=True)
+        try:
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as perfil:
+                subprocess.run(orden[:1] + [f"--user-data-dir={perfil}"] + orden[1:], check=True, capture_output=True,
+                               timeout=60)
+            if Path(png).exists():
+                return nav
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
+            print(f"Aviso: {Path(nav).name} no pudo capturar la firma ({type(e).__name__}); pruebo con otro navegador.")
+    sys.exit("Ningún navegador pudo capturar la firma. Indica uno que funcione en la variable de entorno NAVEGADOR.")
 
 
 def separar_logo(ruta):
@@ -106,7 +141,8 @@ def separar_logo(ruta):
             "fila1": fila1, "fila2": fila2, "grupo": grupo, "acento": tuple(piezas[arco]["color"])}
 
 
-def animar(base_png, L, halo_rgb, salida):
+def animar(base_png, L, halo_rgb):
+    """Devuelve los fotogramas a tamaño de dibujo (1000 x 290) y sus duraciones en milisegundos."""
     base = np.array(Image.open(base_png).convert("RGB"), dtype=np.float32)
     assert base.shape[:2] == (ALTO, ANCHO), f"la captura mide {base.shape[1]} x {base.shape[0]}; debe medir {ANCHO} x {ALTO}"
     alto, alfa, marcas, P, arco = L["alto"], L["alfa"], L["marcas"], L["piezas"], L["arco"]
@@ -115,7 +151,8 @@ def animar(base_png, L, halo_rgb, salida):
 
     # El arco se dibuja barriendo su ángulo. Parte en un extremo del arco: el final del mayor hueco angular.
     ys, xs = np.nonzero(marcas == arco)
-    cx, cy, _ = np.linalg.lstsq(np.c_[2 * xs, 2 * ys, np.ones(len(xs))], xs ** 2 + ys ** 2, rcond=None)[0]
+    cx, cy, c0 = np.linalg.lstsq(np.c_[2 * xs, 2 * ys, np.ones(len(xs))], xs ** 2 + ys ** 2, rcond=None)[0]
+    radio = math.sqrt(max(c0 + cx * cx + cy * cy, 1))
     yy, xx = np.indices(alfa.shape)
     angulo = np.arctan2(yy - cy, xx - cx) % (math.pi * 2)
     del_arco = np.sort(angulo[ys, xs])
@@ -129,6 +166,23 @@ def animar(base_png, L, halo_rgb, salida):
     halo[M:M + alto, M:M + ANCHO_LOGO] = alfa * (marcas == arco)
     halo = cv2.GaussianBlur(halo, (0, 0), 9)
     halo = np.clip(halo / halo.max() * 1.2, 0, 1)
+
+    # Ritmo de Grupotech para todas las marcas. Un anillo más grande barre un poco más lento, para que la punta avance
+    # a la misma velocidad, y las letras de cada renglón se reparten en una ventana fija, sin importar cuántas sean.
+    esc_t = min(max(radio / RADIO_REF, 1), 1.3)
+    barrido_dur = BARRIDO_REF * esc_t
+
+    def paso(n, ventana, minimo, maximo):
+        return min(max(ventana / max(n - 1, 1), minimo), maximo)
+
+    ritmo = {"fila1": (.75, paso(len(L["fila1"]), .72, .09, .14), 10),
+             "fila2": (1.15, paso(len(L["fila2"]), .6, .06, .09), 8),
+             "grupo": (1.75, paso(len(L["grupo"]), .29, .018, .03), 0),
+             "extra": (1.0 * esc_t, .1, 0)}
+    APARECE, PUNTO = .35, .3
+    termina = max([barrido_dur, 1.05 * esc_t + PUNTO] +
+                  [t0 + (len(L[f]) - 1) * p + APARECE for f, (t0, p, _) in ritmo.items() if L[f]])
+    total = termina + .1     # un respiro con el logo completo antes de volver a empezar
 
     def suave(t):
         t = min(max(t, 0), 1)
@@ -147,20 +201,15 @@ def animar(base_png, L, halo_rgb, salida):
             for i in P:
                 agrega(i)
         else:
-            barrido = suave(t / 1.1) * fin
+            barrido = suave(t / barrido_dur) * fin
             capas.append((alfa * (marcas == arco) * np.clip((barrido - ang_rel) / .05 + 1, 0, 1), P[arco]["color"]))
 
-            def aparece(fila, t0, paso, dur=.35, sube=10):
-                for k, i in enumerate(fila):
-                    v = suave((t - t0 - k * paso) / dur)
+            for f, (t0, p, sube) in ritmo.items():
+                for k, i in enumerate(L[f]):
+                    v = suave((t - t0 - k * p) / APARECE)
                     if v > 0:
                         agrega(i, v, (1 - v) * sube)
-
-            aparece(L["fila1"], .75, .09)
-            aparece(L["fila2"], 1.15, min(.06, .6 / max(len(L["fila2"]), 1)), sube=8)
-            aparece(L["grupo"], 1.75, .018, sube=0)
-            aparece(L["extra"], 1.0, .1, sube=0)
-            v = suave((t - 1.05) / .3)
+            v = suave((t - 1.05 * esc_t) / PUNTO)
             if v > 0 and L["punto"]:
                 agrega(L["punto"], v, esc=v + .35 * math.sin(v * math.pi))
 
@@ -185,10 +234,18 @@ def animar(base_png, L, halo_rgb, salida):
         duraciones.append(50)
     fotogramas.append(cuadro(-1))
     duraciones.append(280)
-    for k in range(1, int(2.3 * FPS) + 1):
+    for k in range(1, math.ceil(total * FPS) + 1):
         fotogramas.append(cuadro(k / FPS))
         duraciones.append(round(1000 / FPS))
 
+    return fotogramas, duraciones
+
+
+def guardar(fotogramas, duraciones, salida, ancho):
+    """Escribe el GIF al ancho pedido y su versión fija en PNG. Devuelve cuadros y KB."""
+    alto = round(ALTO * ancho / ANCHO)
+    if ancho != ANCHO:
+        fotogramas = [f.resize((ancho, alto), Image.LANCZOS) for f in fotogramas]
     gifski, gifsicle = shutil.which("gifski"), shutil.which("gifsicle")
     if gifski and gifsicle:
         # gifski usa una sola velocidad: los tiempos se repiten a 20 cuadros por segundo.
@@ -205,11 +262,15 @@ def animar(base_png, L, halo_rgb, salida):
                            check=True, capture_output=True)
             subprocess.run([gifsicle, "-O3", str(d / "g.gif"), "-o", str(salida)], check=True, capture_output=True)
     else:
-        # shortcut: sin gifski el GIF pesa más y el texto pierde nitidez; instalar gifski y gifsicle para la calidad final.
-        print("Aviso: no encontré gifski y gifsicle; uso Pillow (más peso y menos nitidez).")
-        paleta = fotogramas[PULSO // 2 + 1].quantize(255, method=Image.MEDIANCUT, dither=Image.NONE)
+        # Sin gifski: una sola paleta de 256 colores, sacada de un mosaico de 8 cuadros repartidos por toda la animación,
+        # para que el pulso y el armado no cambien de color; sin tramado, para que el texto quede limpio.
+        muestras = fotogramas[::max(len(fotogramas) // 8, 1)][:8]
+        mosaico = Image.new("RGB", (ancho, alto * len(muestras)))
+        for k, f in enumerate(muestras):
+            mosaico.paste(f, (0, alto * k))
+        paleta = mosaico.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE)   # la más fiel al primer cuadro
         cuant = [f.quantize(palette=paleta, dither=Image.NONE) for f in fotogramas]
-        cuant[0].save(salida, save_all=True, append_images=cuant[1:], duration=duraciones, loop=0, optimize=False)
+        cuant[0].save(salida, save_all=True, append_images=cuant[1:], duration=duraciones, loop=0, optimize=True)
     final = Image.open(salida)
     primero = np.array(final.convert("RGB"), dtype=int)
     assert np.abs(primero - np.array(fotogramas[0], dtype=int)).mean() < 2, "el primer cuadro debe traer el logo completo"
@@ -228,7 +289,14 @@ def main():
     a.add_argument("--telefono", required=True)
     a.add_argument("--web", help="por defecto, la de la marca")
     a.add_argument("--salida", default=str(AQUI / "salida"), help="carpeta donde quedan los archivos")
+    a.add_argument("--ancho", type=int, default=ANCHO_CORREO,
+                   help=f"ancho final en píxeles del GIF y el PNG (por defecto {ANCHO_CORREO}, el estándar para correo)")
+    a.add_argument("--2x", dest="doble", action="store_true",
+                   help="guarda además una copia al doble del ancho, para pantallas de alta densidad")
     o = a.parse_args()
+    if not 100 <= o.ancho <= ANCHO:
+        a.error(f"--ancho debe estar entre 100 y {ANCHO}")
+    alto_final = round(ALTO * o.ancho / ANCHO)
     m = marcas[o.marca]
     web = o.web or m["web"]
     L = separar_logo(AQUI / m["logo"])
@@ -252,10 +320,7 @@ def main():
     base_png = dest / f"Base de la firma {persona}.png"
     base_html.write_text(pagina, encoding="utf-8")
     try:
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as perfil:
-            subprocess.run([navegador(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                            f"--user-data-dir={perfil}", f"--window-size={ANCHO},{ALTO}", "--virtual-time-budget=3000",
-                            f"--screenshot={base_png}", base_html.as_uri()], check=True, capture_output=True, timeout=90)
+        capturar(base_html, base_png)
     finally:
         base_html.unlink(missing_ok=True)
     captura = Image.open(base_png)
@@ -263,7 +328,10 @@ def main():
         captura.crop((0, 0, ANCHO, ALTO)).save(base_png)
 
     gif = dest / f"Firma de correo {persona}.gif"
-    cuadros, kb = animar(base_png, L, halo, gif)
+    fotogramas, duraciones = animar(base_png, L, halo)
+    cuadros, kb = guardar(fotogramas, duraciones, gif, o.ancho)
+    if o.doble:
+        guardar(fotogramas, duraciones, gif.with_name(f"{gif.stem} @2x.gif"), min(o.ancho * 2, ANCHO))
     tel = "".join(c for c in o.telefono if c.isdigit())
     c_enlace = hexa(acento)
     # El texto alternativo va sin web, correo ni teléfono: algunos clientes de correo rompen la imagen si los trae.
@@ -272,7 +340,7 @@ def main():
 <body style="margin:16px;background:#ffffff">
 <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse">
   <tr><td><a href="https://{html.escape(web)}" style="text-decoration:none">
-    <img src="{html.escape(gif.name)}" width="500" height="145" border="0" style="display:block;width:500px;height:145px"
+    <img src="{html.escape(gif.name)}" width="{o.ancho}" height="{alto_final}" border="0" style="display:block;width:{o.ancho}px;height:{alto_final}px"
          alt="{html.escape(persona)}, {html.escape(o.cargo)}. {html.escape(m['nombre'])}."></a></td></tr>
   <tr><td style="padding-top:8px;font:12px Arial,sans-serif;color:{c_enlace}">
     <a href="mailto:{html.escape(o.correo)}" style="color:{c_enlace};text-decoration:none">{html.escape(o.correo)}</a>
@@ -282,7 +350,7 @@ def main():
 </table>
 </body></html>
 """, encoding="utf-8")
-    print(f"{gif}\n{cuadros} cuadros, {kb} KB · piezas: renglón 1 {len(L['fila1'])}, renglón 2 {len(L['fila2'])}, "
+    print(f"{gif}\n{o.ancho} x {alto_final} px, {cuadros} cuadros, {kb} KB · piezas: renglón 1 {len(L['fila1'])}, renglón 2 {len(L['fila2'])}, "
           f"grupo {len(L['grupo'])}, extra {len(L['extra'])} · acento {hexa(acento)}")
 
 

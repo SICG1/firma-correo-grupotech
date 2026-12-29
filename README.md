@@ -22,6 +22,8 @@ pip install -r requirements.txt
 
 Opcional: instala `gifski` y `gifsicle` para un GIF más nítido y liviano. Sin ellos el generador funciona igual y avisa.
 
+Si Chrome se queda pegado al capturar (pasa en algunos servidores Linux), el generador prueba solo con el siguiente navegador que encuentre, incluido el `chrome-headless-shell` de Playwright (`pip install playwright` y `python -m playwright install --only-shell chromium`). También puedes indicar la ruta de cualquier navegador en la variable de entorno `NAVEGADOR`.
+
 ## Uso
 
 ```
@@ -33,6 +35,15 @@ Marcas disponibles: `cutsecurity`, `aiem`, `hazlo` y `devits`. Los resultados qu
 - `Firma de correo <persona>.gif`: la firma animada.
 - `Firma de correo <persona>.png`: la misma firma, fija.
 - `Firma para copiar en Outlook <persona>.html`: lista para copiar y pegar.
+
+### Tamaño
+
+El GIF y el PNG salen a 500 × 145 px, el tamaño estándar de una firma de correo, y el HTML de Outlook trae ese mismo ancho y alto. La firma se dibuja al doble (1000 × 290) y se achica al final, así que se ve nítida.
+
+| Opción | Qué hace |
+|---|---|
+| `--ancho 600` | Cambia el ancho final (entre 100 y 1000 px); el alto se ajusta solo |
+| `--2x` | Guarda además `… @2x.gif` y `… @2x.png` al doble de resolución, para pantallas de alta densidad |
 
 ## Instalar la firma en Outlook
 

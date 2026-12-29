@@ -31,7 +31,7 @@ Los archivos quedan en `salida/` (o en la carpeta de `--salida`):
 - `Firma para copiar en Outlook <persona>.html`: la firma lista para copiar.
 - `Base de la firma <persona>.png`: el fondo sin logo, que sirve para revisar el texto.
 
-Necesita Chrome o Edge instalado. Si no lo encuentra, se indica la ruta en la variable de entorno `NAVEGADOR`.
+Necesita Chrome o Edge instalado. Si no lo encuentra, se indica la ruta en la variable de entorno `NAVEGADOR`. Si el navegador se queda pegado, el guion prueba con el siguiente, incluido el `chrome-headless-shell` de Playwright.
 Con `gifski` y `gifsicle` en el PATH el GIF sale más nítido y liviano. Sin ellos el guion usa Pillow y avisa.
 
 ## Antes de entregar
@@ -63,7 +63,8 @@ Reglas que conviene respetar:
 
 - El primer cuadro siempre trae el logo completo.
 - El texto alternativo de la imagen va sin web, correo ni teléfono. Algunos clientes de correo rompen la imagen si los trae.
-- La firma se diseña a 1000 x 290 y se muestra a 500 x 145, para que se vea nítida en pantallas de alta densidad.
+- La firma se dibuja a 1000 x 290 y se entrega achicada a 500 x 145, lista para el correo. `--ancho` cambia el ancho final y `--2x` guarda además una copia al doble.
+- El ritmo de la animación toma como referencia el logo de Grupotech: el arco se barre a la misma velocidad de punta en todas las marcas y las letras de cada renglón se reparten en una ventana fija.
 - El logo debe tener tres colores: el del texto, el de acento (arco y punto) y el gris de «by Grupotech». El guion separa las piezas por color.
 - Si `acento`, `iconos` o `halo` van en `null` en `marcas.json`, el guion los calcula a partir del color del arco del logo.
 
