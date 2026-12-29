@@ -118,8 +118,12 @@ Aprendimos tres cosas que conviene mantener:
 
 ¿Quieres sumarte? Cuéntanos tu idea en [Issues](https://github.com/SICG1/firma-correo-grupotech/issues) o envía un *pull request*. Agrega una captura del resultado y ejecuta antes `python probar.py`.
 
-## Marcas y tipografías
+## Licencia
 
-Los logos y nombres de Cut Security, Aiem, Hazlo, Devits y Grupotech pertenecen a Grupotech. Están aquí solo como ejemplo: usa siempre los de tu organización. Las tipografías Sora e Inter tienen licencia SIL Open Font.
+El código tiene [licencia MIT](LICENSE): puedes usarlo, cambiarlo y compartirlo, también en tu empresa. Solo debes conservar el aviso de autoría.
+
+**La licencia no cubre los logos.** Los logos y nombres de Cut Security, Aiem, Hazlo, Devits y Grupotech pertenecen a Grupotech, incluidas las imágenes de `docs/` y `ejemplos/` que los muestran. Están aquí solo como ejemplo: usa siempre los de tu organización.
+
+Las tipografías Sora e Inter tienen licencia SIL Open Font. Su texto está en `fonts/`.
 
 Si usas Claude, `SKILL.md` trae las instrucciones para pedir la firma en una conversación. Copia esta carpeta en `~/.claude/skills/firma-de-correo/`.
