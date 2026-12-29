@@ -1,10 +1,10 @@
 {
-  "cutsecurity": {"nombre": "Cut Security by Grupotech", "logo": "logos/cutsecurity.png", "web": "www.cutsecurity.cl",
+  "cutsecurity": {"nombre": "Cut Security by Grupotech", "logo": "logos/cutsecurity.png", "web": "www.cutsecurity.cl", "prefijo": "56",
                   "panel": "#111833", "acento": "#47047C", "iconos": "#B99FE8", "halo": "#D9CCF0"},
-  "aiem":        {"nombre": "Aiem IT Specialist by Grupotech", "logo": "logos/aiem.png", "web": "www.aiem.cl",
+  "aiem":        {"nombre": "Aiem IT Specialist by Grupotech", "logo": "logos/aiem.png", "web": "www.aiem.cl", "prefijo": "56",
                   "panel": "#111833", "acento": null, "iconos": "#9DB4E8", "halo": null},
-  "hazlo":       {"nombre": "Hazlo by Grupotech", "logo": "logos/hazlo.png", "web": "www.hazlo.cl",
+  "hazlo":       {"nombre": "Hazlo by Grupotech", "logo": "logos/hazlo.png", "web": "www.hazlo.cl", "prefijo": "56",
                   "panel": "#111833", "acento": null, "iconos": null, "halo": null},
-  "devits":      {"nombre": "Devits by Grupotech", "logo": "logos/devits.png", "web": "www.devits.cl",
+  "devits":      {"nombre": "Devits by Grupotech", "logo": "logos/devits.png", "web": "www.devits.cl", "prefijo": "56",
                   "panel": "#111833", "acento": null, "iconos": null, "halo": null}
 }

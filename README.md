@@ -1,8 +1,92 @@
-<p align="center"><img src="docs/portada.png" alt="Firma de correo animada de Grupotech" width="100%"></p>
+<p align="center"><img src="docs/portada.png" alt="Firma de correo animada para cualquier organización" width="100%"></p>
 
-# Firma de correo animada de Grupotech
+# Firma de correo animada
 
-Generador de firmas de correo animadas para Cut Security, Aiem, Hazlo y Devits. Un comando crea el GIF, una versión fija en PNG y el HTML para pegar en Outlook.
+Crea una firma de correo profesional y animada con el logo de tu organización. No necesitas saber diseño ni programación: respondes unas preguntas y recibes la firma lista para copiar en Outlook.
+
+Muchas organizaciones no tienen quien les diseñe sus firmas, y cada persona termina armando la suya. Este proyecto comparte el generador que usamos en Grupotech para que cualquiera pueda crear la firma de su equipo, adaptarla a su marca y mejorarla.
+
+<p align="center"><img src="docs/demo-tu-empresa.gif" width="500" alt="Firma animada de una empresa de ejemplo"></p>
+
+## Crea tu firma en Windows, sin comandos
+
+1. Instala [Python](https://www.python.org/downloads/). También necesitas Chrome o Edge.
+2. En esta página, presiona **Code** y luego **Download ZIP**. Descomprime el archivo.
+3. Abre **Crear mi firma.bat** con doble clic.
+4. Arrastra tu logo a la ventana, presiona Enter y responde las preguntas.
+5. Se abre la carpeta `salida` con tu firma.
+
+La primera vez se descargan los componentes que faltan y puede tardar unos minutos. Tus datos y tu logo no salen de tu computador.
+
+## Crea tu firma con comandos
+
+Funciona en Windows, Mac y Linux, con Python 3.10 o superior y Chrome o Edge.
+
+```
+git clone https://github.com/SICG1/firma-correo-grupotech.git
+cd firma-correo-grupotech
+pip install -r requirements.txt
+python firma.py
+```
+
+Sin opciones, el programa pregunta los datos. También puedes entregarlos en una sola línea:
+
+```
+python firma.py --logo "mi logo.png" --empresa "Mi Empresa" --web www.miempresa.com --nombre "Ana" --apellido "Pérez" --cargo "Ventas" --correo ana@miempresa.com --telefono "+56 2 2345 6789"
+```
+
+En la carpeta `salida` quedan:
+
+| Archivo | Para qué sirve |
+|---|---|
+| `Firma para copiar en Outlook <persona>.html` | La firma lista para copiar y pegar |
+| `Firma de correo <persona>.gif` | La firma animada |
+| `Firma de correo <persona>.png` | La misma firma, fija |
+| `Base de la firma <persona>.png` | El fondo sin logo, para revisar los datos |
+
+## Instala la firma en Outlook
+
+1. Abre `Firma para copiar en Outlook <persona>.html` en el navegador.
+2. Selecciona todo (Ctrl+A) y copia (Ctrl+C).
+3. En Outlook, entra a Configuración, Cuentas, Firmas. Crea una firma nueva y pega (Ctrl+V).
+4. Márcala como predeterminada y prueba con un correo nuevo.
+
+Si la imagen no se pega, arrastra el GIF al editor de firmas.
+
+## Adáptala a tu organización
+
+El color del arco sale solo de tu logo. Usa un logo que se lea bien sobre fondo blanco, de 330 px de ancho o más.
+
+| Opción | Qué cambia |
+|---|---|
+| `--acento "#0E7C66"` | El color del arco, los iconos y los enlaces |
+| `--panel "#111833"` | El fondo de los datos. Usa un color oscuro, porque la letra es blanca |
+| `--ancho 600` | El ancho final, entre 100 y 1000 px. El alto se ajusta solo |
+| `--2x` | Guarda además una copia al doble de resolución |
+
+### Guarda tu marca para todo el equipo
+
+Copia tu logo en `logos/` y agrega tu marca en `marcas.json`:
+
+```json
+"miempresa": {"nombre": "Mi Empresa", "logo": "logos/miempresa.png", "web": "www.miempresa.com", "prefijo": "56", "animacion": "entero"}
+```
+
+Desde entonces basta con `--marca miempresa` y los datos de cada persona. `prefijo` es el código del país y se usa cuando el teléfono no lo trae.
+
+### Cambia el diseño
+
+| Qué cambiar | Dónde |
+|---|---|
+| Colores, sitio web o logo de una marca | `marcas.json` |
+| Letra, tamaños, iconos y forma del panel | `plantilla.html` |
+| Tiempos y orden de la animación | `firma.py` |
+
+Después de un cambio, ejecuta `python probar.py`. Crea dos firmas y revisa su tamaño, su peso y sus datos.
+
+## Cómo lo hacemos en Grupotech
+
+Las cuatro empresas del grupo comparten el mismo diseño, y cada una mantiene su logo y su color. En estas marcas el logo se arma pieza por pieza: primero el arco, después las letras.
 
 | Cut Security | Aiem |
 |---|---|
@@ -10,74 +94,32 @@ Generador de firmas de correo animadas para Cut Security, Aiem, Hazlo y Devits. 
 | **Hazlo** | **Devits** |
 | <img src="docs/demo-hazlo.gif" width="400" alt="Firma de Hazlo"> | <img src="docs/demo-devits.gif" width="400" alt="Firma de Devits"> |
 
-## Instalación
+Aprendimos tres cosas que conviene mantener:
 
-Requisitos: Python 3.10 o superior, y Chrome o Edge.
+- **El primer cuadro trae la firma completa.** Algunas versiones de Outlook de escritorio muestran solo ese cuadro.
+- **El correo, el teléfono y el sitio web van también como texto.** Así se pueden copiar y abrir aunque la imagen esté bloqueada.
+- **El archivo pesa poco.** Los ejemplos pesan entre 48 y 107 KB.
 
-```
-git clone https://github.com/SICG1/firma-correo-grupotech.git
-cd firma-correo-grupotech
-pip install -r requirements.txt
-```
+## Si algo falla
 
-Opcional: instala `gifski` y `gifsicle` para un GIF más nítido y liviano. Sin ellos el generador funciona igual y avisa.
-
-Si Chrome se queda pegado al capturar (pasa en algunos servidores Linux), el generador prueba solo con el siguiente navegador que encuentre, incluido el `chrome-headless-shell` de Playwright (`pip install playwright` y `python -m playwright install --only-shell chromium`). También puedes indicar la ruta de cualquier navegador en la variable de entorno `NAVEGADOR`.
-
-## Uso
-
-```
-python firma.py --marca hazlo --nombre "Ana" --apellido "Pérez" --cargo "Diseñadora" --correo ana@hazlo.cl --telefono "22 869 1746"
-```
-
-Marcas disponibles: `cutsecurity`, `aiem`, `hazlo` y `devits`. Los resultados quedan en `salida/`:
-
-- `Firma de correo <persona>.gif`: la firma animada.
-- `Firma de correo <persona>.png`: la misma firma, fija.
-- `Firma para copiar en Outlook <persona>.html`: lista para copiar y pegar.
-
-### Tamaño
-
-El GIF y el PNG salen a 500 × 145 px, el tamaño estándar de una firma de correo, y el HTML de Outlook trae ese mismo ancho y alto. La firma se dibuja al doble (1000 × 290) y se achica al final, así que se ve nítida.
-
-| Opción | Qué hace |
+| Problema | Solución |
 |---|---|
-| `--ancho 600` | Cambia el ancho final (entre 100 y 1000 px); el alto se ajusta solo |
-| `--2x` | Guarda además `… @2x.gif` y `… @2x.png` al doble de resolución, para pantallas de alta densidad |
+| No encuentra Chrome ni Edge | Indica la ruta del navegador en la variable de entorno `NAVEGADOR` |
+| El navegador se queda pegado (pasa en algunos servidores Linux) | El programa prueba solo con el siguiente. Puedes agregar uno de respaldo con `pip install playwright` y `python -m playwright install --only-shell chromium` |
+| El GIF se ve poco nítido | Instala `gifski` y `gifsicle`. Son opcionales: el programa los usa si los encuentra |
+| Un nombre o cargo muy largo | La letra se achica sola. Si aun así no cabe, acorta el cargo |
 
-## Instalar la firma en Outlook
+## Quiénes lo hacen
 
-1. Abre `Firma para copiar en Outlook <persona>.html` en el navegador.
-2. Selecciona todo (Ctrl+A) y copia (Ctrl+C).
-3. En Outlook: Configuración, Cuentas, Firmas. Crea una firma nueva y pega (Ctrl+V).
-4. Márcala como predeterminada y prueba con un correo nuevo.
+| | Persona | Aporte |
+|---|---|---|
+| <img src="https://github.com/SICG1.png?size=80" width="48" alt=""> | [Sebastián Cifuentes](https://github.com/SICG1) | Autor. Generador, diseño y mantención |
+| <img src="https://github.com/AlexisJesus.png?size=80" width="48" alt=""> | [Alexis Jesús](https://github.com/AlexisJesus) | Ritmo de la animación, tamaño listo para el correo, paleta de color y cambio automático de navegador ([aporte n.º 1](https://github.com/SICG1/firma-correo-grupotech/pull/1)) |
 
-## Uso como skill de Claude
+¿Quieres sumarte? Cuéntanos tu idea en [Issues](https://github.com/SICG1/firma-correo-grupotech/issues) o envía un *pull request*. Agrega una captura del resultado y ejecuta antes `python probar.py`.
 
-Copia esta carpeta a `~/.claude/skills/firma-de-correo/` y pide: «crea mi firma de correo de Hazlo». Las instrucciones están en `SKILL.md`.
+## Marcas y tipografías
 
-## Cómo mejorarla
+Los logos y nombres de Cut Security, Aiem, Hazlo, Devits y Grupotech pertenecen a Grupotech. Están aquí solo como ejemplo: usa siempre los de tu organización. Las tipografías Sora e Inter tienen licencia SIL Open Font.
 
-| Qué cambiar | Dónde |
-|---|---|
-| Colores, sitio web o logo de una marca | `marcas.json` |
-| Una marca nueva | Una entrada en `marcas.json` y su logo PNG transparente en `logos/` |
-| Tipografía, tamaños, iconos y forma del panel | `plantilla.html` |
-| Tiempos y orden de la animación | `firma.py` |
-
-Después de cada cambio, regenera los ejemplos y míralos antes de subirlos.
-
-## Contenido
-
-| Archivo | Para qué sirve |
-|---|---|
-| `firma.py` | Generador |
-| `plantilla.html` | Diseño del panel con los datos de la persona |
-| `marcas.json` | Colores, logo y sitio web de cada marca |
-| `logos/` | Logos oficiales, con fondo transparente |
-| `fonts/` | Tipografías Sora e Inter (licencia SIL Open Font) |
-| `ejemplos/` | Una firma de muestra por marca |
-| `docs/` | Portada y demostraciones de este documento |
-| `SKILL.md` | Instrucciones para Claude |
-
-Los logos son propiedad de Grupotech. Uso interno.
+Si usas Claude, `SKILL.md` trae las instrucciones para pedir la firma en una conversación. Copia esta carpeta en `~/.claude/skills/firma-de-correo/`.
